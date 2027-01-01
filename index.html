@@ -1142,7 +1142,45 @@
         .cash-overview .cash-line { display: flex; justify-content: space-between; gap: 12px; }
         .cash-overview .cash-line strong { flex-shrink: 0; }
         .cash-overview .cash-note { font-size: 13px; color: #4b5563; margin: 6px 0; }
-        .cash-overview button { min-height: 40px; margin-right: 8px; }
+        .cash-controls, .cash-row-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 10px 0;
+        }
+        .cash-controls .cash-button { flex: 1 1 120px; }
+        .cash-button, .transaction-actions .action-btn {
+            min-height: 44px;
+            padding: 8px 12px;
+            border: 1px solid #64748b;
+            border-radius: 10px;
+            background: #fff;
+            color: #1e293b;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .cash-button.receive { background: #166534; border-color: #166534; color: white; }
+        .cash-button.pay { background: #9a3412; border-color: #9a3412; color: white; }
+        .cash-button.plan { background: #1d4ed8; border-color: #1d4ed8; color: white; }
+        .cash-button.remove, .transaction-actions .delete { background: #fff; border-color: #b91c1c; color: #991b1b; }
+        .cash-button:focus-visible, .transaction-actions .action-btn:focus-visible {
+            outline: 3px solid #1d4ed8;
+            outline-offset: 2px;
+        }
+        .cash-overview summary { min-height: 44px; padding: 12px 0; }
+        .transaction-item { flex-wrap: wrap; }
+        .transaction-actions {
+            position: static;
+            flex: 0 0 100%;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 8px;
+            opacity: 1;
+        }
+        .transaction-actions .action-btn { width: auto; height: auto; }
+        .transaction-actions .edit { background: #eff6ff; border-color: #1d4ed8; color: #1d4ed8; }
         .cash-overview .cash-overdue { color: #b91c1c; }
         .cash-overview .cash-balance {
             border: 1px solid currentColor;
@@ -1342,6 +1380,11 @@
         <div class="main-content">
             <!-- Home Tab -->
             <div id="home-tab">
+                <div class="cash-controls" aria-label="Record cash movements">
+                    <button type="button" class="cash-button receive" onclick="openAddForm('income')">+ Money received</button>
+                    <button type="button" class="cash-button pay" onclick="openAddForm('expense')">− Money paid</button>
+                    <button type="button" class="cash-button" onclick="openPaymentForm()">Record bill payment</button>
+                </div>
                 <section class="card cash-overview" aria-labelledby="cash-heading">
                     <div class="card-header">
                         <h3 class="card-title" id="cash-heading">Cash Overview</h3>
@@ -1361,16 +1404,16 @@
                     </section>
                     <div class="cash-line"><span>Projected balance</span><strong id="cash-projected"></strong></div>
                     <p class="cash-note">Includes overdue items and plans due within the selected period.</p>
-                    <button type="button" class="card-action" onclick="setOpeningBalance()">Set starting balance</button>
+                    <button type="button" class="cash-button" onclick="setOpeningBalance()">Edit starting balance</button>
                     <p class="cash-note" id="cash-opening"></p>
                     <details class="cash-group cash-to-collect" open>
                         <summary>Payments to collect <span id="cash-plan-income-total"></span></summary>
-                        <button type="button" class="card-action" onclick="openPlanForm('income')">+ Plan collection</button>
+                        <button type="button" class="cash-button plan" onclick="openPlanForm('income')">+ Plan collection</button>
                         <div id="cash-plan-income"></div>
                     </details>
                     <details class="cash-group cash-to-pay" open>
                         <summary>Upcoming expenses <span id="cash-plan-expense-total"></span></summary>
-                        <button type="button" class="card-action" onclick="openPlanForm('expense')">+ Plan expense</button>
+                        <button type="button" class="cash-button plan" onclick="openPlanForm('expense')">+ Plan expense</button>
                         <p class="cash-note">Bills count before collections due on the same day. Overdue collections show what you would have if that payment arrived today, after bills due through today.</p>
                         <div id="cash-plan-expense"></div>
                     </details>
@@ -1394,36 +1437,6 @@
                     <div class="info-text">
                         <strong>Secure & Private:</strong> PIN-protected with privacy auto-hide. Your financial data stays safe.
                     </div>
-                </div>
-
-                <!-- Quick Actions -->
-                <div class="quick-actions">
-                    <button class="quick-action" onclick="openAddForm('income')">
-                        <div class="action-icon income">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <line x1="12" y1="5" x2="12" y2="19"/>
-                                <line x1="5" y1="12" x2="19" y2="12"/>
-                            </svg>
-                        </div>
-                        <span class="action-text">Add Income</span>
-                    </button>
-                    <button class="quick-action" onclick="openAddForm('expense')">
-                        <div class="action-icon expense">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <line x1="5" y1="12" x2="19" y2="12"/>
-                            </svg>
-                        </div>
-                        <span class="action-text">Add Expense</span>
-                    </button>
-                    <button class="quick-action" onclick="openPaymentForm()">
-                        <div class="action-icon payment">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
-                                <line x1="1" y1="10" x2="23" y2="10"/>
-                            </svg>
-                        </div>
-                        <span class="action-text">Payment</span>
-                    </button>
                 </div>
 
                 <!-- Health Card -->
@@ -1461,15 +1474,6 @@
                     </div>
                 </div>
 
-                <!-- Start Actions -->
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;">
-                    <button class="btn" style="background: #10b981; color: white;" onclick="openAddForm('income')">
-                        💰 Add Income
-                    </button>
-                    <button class="btn" style="background: #ef4444; color: white;" onclick="openAddForm('expense')">
-                        💸 Add Expense
-                    </button>
-                </div>
             </div>
 
             <!-- Transactions Tab -->
@@ -2673,10 +2677,11 @@
                     '</span><strong>' + formatCurrencyWithPrivacy(t.remaining) + '</strong></div>' +
                     '<p class="cash-note ' + (t.dueDate < today ? 'cash-overdue' : '') + '">' +
                     (t.dueDate < today ? 'Overdue · ' : 'Due · ') + escapeCashText(t.dueDate) + '</p>' + balanceLine +
-                    '<button class="card-action" onclick="recordPlanPayment(' + t.id + ')">' +
+                    '<div class="cash-row-actions"><button type="button" class="cash-button ' +
+                    (direction === 'income' ? 'receive' : 'pay') + '" onclick="recordPlanPayment(' + t.id + ')">' +
                     (direction === 'income' ? 'Record collection' : 'Record payment') + '</button>' +
-                    '<button class="card-action" onclick="openPlanForm(\'' + direction + '\', ' + t.id + ')">Edit</button>' +
-                    '<button class="card-action" onclick="deleteTransaction(' + t.id + ')">Remove plan</button></div>';
+                    '<button type="button" class="cash-button" onclick="openPlanForm(\'' + direction + '\', ' + t.id + ')">Edit plan</button>' +
+                    '<button type="button" class="cash-button remove" onclick="deleteTransaction(' + t.id + ')">Remove plan</button></div></div>';
                 };
                 const overdue = planned.filter(t => t.dueDate < today);
                 const upcoming = planned.filter(t => t.dueDate >= today);
@@ -2801,20 +2806,8 @@
                                 <p class="amount-time">${escapeCashText(transaction.time)}</p>
                             </div>
                             <div class="transaction-actions">
-                                <button class="action-btn edit" onclick="openEditForm(${transaction.id})" title="Edit">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                                    </svg>
-                                </button>
-                                <button class="action-btn delete" onclick="deleteTransaction(${transaction.id})" title="Delete">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <polyline points="3,6 5,6 21,6"/>
-                                        <path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6m3,0V4a2,2,0,0,1,2-2h4a2,2,0,0,1,2,2V6"/>
-                                        <line x1="10" y1="11" x2="10" y2="17"/>
-                                        <line x1="14" y1="11" x2="14" y2="17"/>
-                                    </svg>
-                                </button>
+                                <button class="action-btn edit" onclick="openEditForm(${transaction.id})" title="Edit">Edit</button>
+                                <button class="action-btn delete" onclick="deleteTransaction(${transaction.id})" title="Delete">Delete</button>
                             </div>
                         </div>
                     `;
@@ -2872,20 +2865,8 @@
                                 </p>
                             </div>
                             <div class="transaction-actions">
-                                <button class="action-btn edit" onclick="openEditForm(${transaction.id})" title="Edit">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                                    </svg>
-                                </button>
-                                <button class="action-btn delete" onclick="deleteTransaction(${transaction.id})" title="Delete">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <polyline points="3,6 5,6 21,6"/>
-                                        <path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6m3,0V4a2,2,0,0,1,2-2h4a2,2,0,0,1,2,2V6"/>
-                                        <line x1="10" y1="11" x2="10" y2="17"/>
-                                        <line x1="14" y1="11" x2="14" y2="17"/>
-                                    </svg>
-                                </button>
+                                <button class="action-btn edit" onclick="openEditForm(${transaction.id})" title="Edit">Edit</button>
+                                <button class="action-btn delete" onclick="deleteTransaction(${transaction.id})" title="Delete">Delete</button>
                             </div>
                         </div>
                     `;
