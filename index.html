@@ -1118,6 +1118,40 @@
                 padding-bottom: max(20px, env(safe-area-inset-bottom));
             }
         }
+    
+        .cash-overview .cash-group {
+            background: var(--cash-tint);
+            border-inline-start: 4px solid var(--cash-accent);
+            border-radius: 10px;
+            margin: 10px 0;
+            padding: 12px;
+        }
+        .cash-overview .cash-group summary,
+        .cash-overview .cash-group h4,
+        .cash-overview .cash-group h5 { color: var(--cash-accent); }
+        .cash-overview .cash-group h4,
+        .cash-overview .cash-group h5 { margin: 0 0 6px; }
+        .cash-overview .cash-to-collect { --cash-tint: #eff6ff; --cash-accent: #1d4ed8; }
+        .cash-overview .cash-to-pay { --cash-tint: #fffbeb; --cash-accent: #92400e; }
+        .cash-overview .cash-collected { --cash-tint: #ecfdf5; --cash-accent: #166534; }
+        .cash-overview .cash-paid { --cash-tint: #f5f3ff; --cash-accent: #6d28d9; }
+        .cash-overview .cash-overdue-group { --cash-tint: #fef2f2; --cash-accent: #991b1b; }
+        .cash-overview summary { cursor: pointer; font-weight: 600; }
+        .cash-overview .cash-row { padding: 10px 0; overflow-wrap: anywhere; }
+        .cash-overview .cash-row + .cash-row { border-top: 1px solid #e5e7eb; }
+        .cash-overview .cash-line { display: flex; justify-content: space-between; gap: 12px; }
+        .cash-overview .cash-line strong { flex-shrink: 0; }
+        .cash-overview .cash-note { font-size: 13px; color: #4b5563; margin: 6px 0; }
+        .cash-overview button { min-height: 40px; margin-right: 8px; }
+        .cash-overview .cash-overdue { color: #b91c1c; }
+        .cash-overview .cash-balance {
+            border: 1px solid currentColor;
+            border-radius: 8px;
+            padding: 6px 8px;
+        }
+        .cash-overview .cash-positive { color: #166534; background: #dcfce7; }
+        .cash-overview .cash-negative { color: #991b1b; background: #fee2e2; }
+        .cash-overview .cash-zero { color: #854d0e; background: #fef3c7; }
     </style>
 </head>
 <body class="privacy-mode">
@@ -1268,7 +1302,7 @@
 
             <div class="balance-display">
                 <div class="balance-header">
-                    <p class="balance-label">Current Balance</p>
+                    <p class="balance-label">Current Savings</p>
                     <button class="balance-toggle" onclick="toggleBalanceVisibility()" title="Show/Hide Balance">
                         <div id="countdown-ring" class="countdown-ring"></div>
                         <svg id="visibility-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1308,6 +1342,48 @@
         <div class="main-content">
             <!-- Home Tab -->
             <div id="home-tab">
+                <section class="card cash-overview" aria-labelledby="cash-heading">
+                    <div class="card-header">
+                        <h3 class="card-title" id="cash-heading">Cash Overview</h3>
+                    </div>
+                    <label for="cash-plan-period">Planning period</label>
+                    <select class="form-input" id="cash-plan-period" onchange="updateCashOverview()">
+                        <option value="30" selected>30 days</option>
+                        <option value="60">60 days</option>
+                        <option value="90">90 days</option>
+                        <option value="180">180 days</option>
+                        <option value="365">365 days</option>
+                    </select>
+                    <section id="cash-overdue-section" class="cash-group cash-overdue-group" aria-labelledby="cash-overdue-title" hidden>
+                        <h4 class="cash-overdue" id="cash-overdue-title">Overdue</h4>
+                        <div id="cash-overdue-income"></div>
+                        <div id="cash-overdue-expense"></div>
+                    </section>
+                    <div class="cash-line"><span>Projected balance</span><strong id="cash-projected"></strong></div>
+                    <p class="cash-note">Includes overdue items and plans due within the selected period.</p>
+                    <button type="button" class="card-action" onclick="setOpeningBalance()">Set starting balance</button>
+                    <p class="cash-note" id="cash-opening"></p>
+                    <details class="cash-group cash-to-collect" open>
+                        <summary>Payments to collect <span id="cash-plan-income-total"></span></summary>
+                        <button type="button" class="card-action" onclick="openPlanForm('income')">+ Plan collection</button>
+                        <div id="cash-plan-income"></div>
+                    </details>
+                    <details class="cash-group cash-to-pay" open>
+                        <summary>Upcoming expenses <span id="cash-plan-expense-total"></span></summary>
+                        <button type="button" class="card-action" onclick="openPlanForm('expense')">+ Plan expense</button>
+                        <p class="cash-note">Bills count before collections due on the same day. Overdue collections show what you would have if that payment arrived today, after bills due through today.</p>
+                        <div id="cash-plan-expense"></div>
+                    </details>
+                    <details class="cash-group cash-collected">
+                        <summary>Payments collected <span id="cash-income-total"></span></summary>
+                        <div id="cash-income"></div>
+                    </details>
+                    <details class="cash-group cash-paid">
+                        <summary>Expenses paid <span id="cash-expense-total"></span></summary>
+                        <div id="cash-expense"></div>
+                    </details>
+                </section>
+
                 <!-- Info Banner -->
                 <div class="info-banner">
                     <svg class="info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1571,6 +1647,15 @@
                     </div>
                 </div>
 
+                <section class="settings-section" aria-labelledby="backup-heading">
+                    <h3 id="backup-heading">Transfer to another device</h3>
+                    <p>Export your records here, then import the backup on your other device. The backup contains your financial records.</p>
+                    <button type="button" class="btn btn-secondary" onclick="exportBackup()">Export Backup</button>
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('backup-file').click()">Import Backup</button>
+                    <input type="file" id="backup-file" class="hidden" accept=".json,application/json" onchange="importBackup(event)">
+                    <p id="backup-message" role="status"></p>
+                </section>
+
                 <div class="btn-group">
                     <button class="btn btn-secondary" onclick="closeSettings()">Cancel</button>
                     <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
@@ -1615,20 +1700,11 @@
                     <label class="form-label">Category</label>
                     <select id="category-input" class="form-input">
                         <option value="">Select category</option>
-                        <option value="Food & Dining">Food & Dining</option>
-                        <option value="Transportation">Transportation</option>
-                        <option value="Shopping">Shopping</option>
-                        <option value="Entertainment">Entertainment</option>
-                        <option value="Bills & Utilities">Bills & Utilities</option>
-                        <option value="Healthcare">Healthcare</option>
-                        <option value="Education">Education</option>
+                        <option value="Home Use">Home Use</option>
+                        <option value="Self Use">Self Use</option>
+                        <option value="Project">Project</option>
+                        <option value="Utility Bills">Utility Bills</option>
                         <option value="Travel">Travel</option>
-                        <option value="Salary">Salary</option>
-                        <option value="Business">Business</option>
-                        <option value="Investment">Investment</option>
-                        <option value="Gift">Gift</option>
-                        <option value="Savings">Savings</option>
-                        <option value="Other">Other</option>
                     </select>
                 </div>
 
@@ -1637,17 +1713,9 @@
                     <label class="form-label">Payment Method</label>
                     <select id="payment-input" class="form-input">
                         <option value="">Select payment method</option>
+                        <option value="Online">Online</option>
                         <option value="Cash">Cash</option>
-                        <option value="Credit Card">Credit Card</option>
-                        <option value="Debit Card">Debit Card</option>
-                        <option value="Bank Transfer">Bank Transfer</option>
-                        <option value="Touch 'n Go eWallet">Touch 'n Go eWallet</option>
-                        <option value="Grab Pay">Grab Pay</option>
-                        <option value="Boost">Boost</option>
-                        <option value="Online Banking">Online Banking</option>
-                        <option value="FPX">FPX</option>
-                        <option value="Check">Check</option>
-                        <option value="Other">Other</option>
+                        <option value="Cheque">Cheque</option>
                     </select>
                 </div>
 
@@ -1660,9 +1728,27 @@
         </div>
     </div>
 
+    <dialog id="cash-plan-dialog" style="width: min(90%, 420px); border: 0; border-radius: 16px; padding: 20px;">
+        <form id="cash-plan-form" onsubmit="savePlan(event)">
+            <h3 id="cash-plan-title"></h3>
+            <label for="cash-plan-description">Name or description</label>
+            <input id="cash-plan-description" class="form-input" required maxlength="160">
+            <label for="cash-plan-amount">Total amount (RM)</label>
+            <input id="cash-plan-amount" class="form-input" type="number" min="0.01" step="0.01" required>
+            <label for="cash-plan-date">Expected date</label>
+            <input id="cash-plan-date" class="form-input" type="date" required>
+            <p id="cash-plan-error" role="alert"></p>
+            <button class="btn btn-primary" type="submit">Save plan</button>
+            <button class="btn" type="button" onclick="document.getElementById('cash-plan-dialog').close()">Cancel</button>
+        </form>
+    </dialog>
+
     <script>
         // Global state with localStorage persistence
         let transactions = [];
+        let activePlanId = null;
+        let planningType = null;
+        let editingPlanId = null;
         let currentType = 'expense';
         let isPaymentMode = false;
         let isEditMode = false;
@@ -2113,12 +2199,15 @@
         }
 
         // Local Storage functions
-        function saveTransactions() {
+        function saveTransactions(next = transactions) {
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+                transactions = next;
+                return true;
             } catch (e) {
                 showNotification('Error saving data locally', 'error');
                 console.error('Error saving to localStorage:', e);
+                return false;
             }
         }
 
@@ -2137,10 +2226,82 @@
             }
         }
 
+
+        function exportBackup() {
+            const data = JSON.stringify({format: 'my-finplan', version: 1, transactions});
+            const url = URL.createObjectURL(new Blob([data], {type: 'application/json'}));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'My-FinPlan-backup.json';
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
+        }
+
+        function readBackup(data) {
+            const backup = JSON.parse(data);
+            if (backup?.format !== 'my-finplan' || backup.version !== 1 || !Array.isArray(backup.transactions)) {
+                throw new Error('Unknown backup format');
+            }
+            const entries = new Map();
+            for (const item of backup.transactions) {
+                if (!item || !Number.isSafeInteger(item.id) || entries.has(item.id) || !Number.isFinite(item.amount)) {
+                    throw new Error('Invalid transaction');
+                }
+                if (item.type === 'opening') {
+                    if (Array.from(entries.values()).some(entry => entry.type === 'opening')) throw new Error('Duplicate starting balance');
+                } else if (item.type === 'plan') {
+                    if (!(item.amount > 0 && ['income', 'expense'].includes(item.direction) &&
+                        typeof item.description === 'string' && typeof item.dueDate === 'string' &&
+                        /^\d{4}-\d{2}-\d{2}$/.test(item.dueDate))) throw new Error('Invalid plan');
+                } else if (!(['income', 'expense'].includes(item.type) && item.amount > 0 &&
+                    ['description', 'category', 'payment', 'date', 'time'].every(key => typeof item[key] === 'string'))) {
+                    throw new Error('Invalid payment');
+                }
+                entries.set(item.id, item);
+            }
+            for (const item of entries.values()) {
+                if (item.planId == null) continue;
+                const plan = entries.get(item.planId);
+                if (plan?.type !== 'plan' || plan.direction !== item.type) throw new Error('Invalid payment link');
+            }
+            return backup.transactions;
+        }
+
+        async function importBackup(event) {
+            const file = event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            const message = document.getElementById('backup-message');
+            let imported;
+            try {
+                imported = readBackup(await file.text());
+            } catch {
+                message.textContent = 'Choose a valid My FinPlan backup.';
+                return;
+            }
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (transactions.length || (saved !== null && saved !== '[]')) {
+                    message.textContent = 'This browser already has records. Import is available on an empty copy.';
+                    return;
+                }
+            } catch {
+                message.textContent = 'Could not check your existing records.';
+                return;
+            }
+            if (!saveTransactions(imported)) {
+                message.textContent = 'Could not save the imported records.';
+                return;
+            }
+            updateDisplays();
+            message.textContent = 'Backup imported. Your records are ready.';
+        }
+
         function clearAllData() {
             if (confirm('Clear all saved data? This cannot be undone.')) {
-                transactions = [];
-                saveTransactions();
+                if (!saveTransactions([])) return;
                 updateDisplays();
                 showNotification('🗑️ All data cleared successfully', 'warning');
             }
@@ -2158,6 +2319,7 @@
         }
 
         function openAddForm(type) {
+            activePlanId = null;
             currentType = type;
             isPaymentMode = false;
             isEditMode = false;
@@ -2172,6 +2334,7 @@
         }
 
         function openPaymentForm() {
+            activePlanId = null;
             currentType = 'expense';
             isPaymentMode = true;
             isEditMode = false;
@@ -2183,8 +2346,7 @@
             document.getElementById('submit-btn').textContent = 'Record Payment';
             
             clearForm();
-            document.getElementById('category-input').value = 'Bills & Utilities';
-            document.getElementById('payment-input').value = 'Bank Transfer';
+            document.getElementById('category-input').value = 'Utility Bills';
             document.getElementById('add-modal').classList.remove('hidden');
         }
 
@@ -2192,18 +2354,19 @@
             const transaction = transactions.find(t => t.id === transactionId);
             if (!transaction) return;
 
+            activePlanId = transaction.planId ?? null;
             currentType = transaction.type;
             isPaymentMode = transaction.isPayment;
             isEditMode = true;
             editingTransactionId = transactionId;
 
             document.getElementById('modal-title').textContent = 'Edit Transaction';
-            document.getElementById('type-toggle').style.display = isPaymentMode ? 'none' : 'flex';
+            document.getElementById('type-toggle').style.display = isPaymentMode || activePlanId !== null ? 'none' : 'flex';
 
             document.getElementById('amount-input').value = transaction.amount;
             document.getElementById('description-input').value = transaction.description;
-            document.getElementById('category-input').value = transaction.category;
-            document.getElementById('payment-input').value = transaction.payment;
+            setEditOption('category-input', transaction.category);
+            setEditOption('payment-input', transaction.payment);
 
             if (!isPaymentMode) {
                 setType(transaction.type);
@@ -2251,11 +2414,22 @@
             }
         }
 
+        function setEditOption(id, value = '') {
+            const select = document.getElementById(id);
+            select.querySelector('[data-legacy-option]')?.remove();
+            if (value && !Array.from(select.options).some(option => option.value === value)) {
+                const option = new Option(value + ' (previous)', value);
+                option.dataset.legacyOption = '';
+                select.add(option);
+            }
+            select.value = value;
+        }
+
         function clearForm() {
             document.getElementById('amount-input').value = '';
             document.getElementById('description-input').value = '';
-            document.getElementById('category-input').value = '';
-            document.getElementById('payment-input').value = '';
+            setEditOption('category-input');
+            setEditOption('payment-input');
         }
 
         function closeModal() {
@@ -2264,10 +2438,11 @@
             isPaymentMode = false;
             isEditMode = false;
             editingTransactionId = null;
+            activePlanId = null;
         }
 
         function addTransaction() {
-            const amount = parseAmount(document.getElementById('amount-input').value);
+            const amount = roundMoney(parseAmount(document.getElementById('amount-input').value));
             const description = document.getElementById('description-input').value.trim();
             const category = document.getElementById('category-input').value;
             const payment = document.getElementById('payment-input').value;
@@ -2276,7 +2451,7 @@
                 showNotification('Please enter a description', 'error');
                 return;
             }
-            if (!amount || amount <= 0) {
+            if (!Number.isFinite(amount) || amount <= 0) {
                 showNotification('Please enter a valid amount', 'error');
                 return;
             }
@@ -2289,39 +2464,36 @@
                 return;
             }
 
-            if (isEditMode && editingTransactionId) {
-                const transactionIndex = transactions.findIndex(t => t.id === editingTransactionId);
-                if (transactionIndex !== -1) {
-                    transactions[transactionIndex] = {
-                        ...transactions[transactionIndex],
-                        type: currentType,
-                        amount: amount,
-                        description: description,
-                        category: category,
-                        payment: payment,
-                        lastModified: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
-                    };
-                    
-                    saveTransactions();
-                    showNotification('✅ Transaction updated successfully!', 'success');
+            const previous = isEditMode ? transactions.find(t => t.id === editingTransactionId) : null;
+            if (activePlanId !== null) {
+                const plan = transactions.find(t => t.id === activePlanId && t.type === 'plan');
+                if (!plan || amount > roundMoney(plan.amount - settledAmount(plan.id, previous?.id))) {
+                    showNotification('Amount exceeds the outstanding balance', 'error');
+                    return;
                 }
-            } else {
-                const transaction = {
-                    id: Date.now(),
-                    type: currentType,
-                    amount: amount,
-                    description: description,
-                    category: category,
-                    payment: payment,
-                    isPayment: isPaymentMode,
-                    date: new Date().toLocaleDateString(),
-                    time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
-                };
-
-                transactions.unshift(transaction);
-                saveTransactions();
-                showNotification('✅ Transaction added successfully!', 'success');
             }
+
+            const now = new Date();
+            const transaction = {
+                ...(previous || {
+                    id: nextEntryId(),
+                    date: now.toLocaleDateString(),
+                    time: now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+                }),
+                type: currentType,
+                amount,
+                description,
+                category,
+                payment,
+                isPayment: isPaymentMode,
+                planId: activePlanId
+            };
+            if (previous) transaction.lastModified = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            const next = previous
+                ? transactions.map(t => t.id === previous.id ? transaction : t)
+                : [transaction, ...transactions];
+            if (!saveTransactions(next)) return;
+            showNotification(previous ? 'Transaction updated' : 'Transaction recorded');
 
             updateDisplays();
             closeModal();
@@ -2329,15 +2501,200 @@
 
         function deleteTransaction(id) {
             if (confirm('Delete this transaction? This cannot be undone.')) {
-                transactions = transactions.filter(t => t.id !== id);
-                saveTransactions();
+                const next = transactions.filter(t => t.id !== id)
+                    .map(t => t.planId === id ? {...t, planId: null} : t);
+                if (!saveTransactions(next)) return;
                 updateDisplays();
                 showNotification('🗑️ Transaction deleted successfully', 'warning');
             }
         }
 
+
+        function roundMoney(amount) {
+            return Math.round(amount * 100) / 100;
+        }
+
+        function postedTransactions() {
+            return transactions.filter(t => t.type === 'income' || t.type === 'expense');
+        }
+
+        function openingBalance() {
+            return transactions.find(t => t.type === 'opening')?.amount ?? 0;
+        }
+
+        function nextEntryId() {
+            return transactions.reduce((id, t) => Math.max(id, t.id + 1), Date.now());
+        }
+
+        function settledAmount(planId, excludeId) {
+            return roundMoney(postedTransactions()
+                .filter(t => t.planId === planId && t.id !== excludeId)
+                .reduce((total, t) => total + t.amount, 0));
+        }
+
+        function setOpeningBalance() {
+            const value = prompt('Enter your cash and savings before the transactions already listed (RM).', balanceVisible ? openingBalance() : '');
+            if (value === null) return;
+            const amount = roundMoney(Number(value.trim().replace(/,/g, '')));
+            if (!value.trim() || !Number.isFinite(amount)) {
+                showNotification('Enter a valid starting balance', 'error');
+                return;
+            }
+            const opening = {type: 'opening', id: nextEntryId(), amount};
+            if (saveTransactions([...transactions.filter(t => t.type !== 'opening'), opening])) updateDisplays();
+        }
+
+        function openPlanForm(type, id = null) {
+            const plan = transactions.find(t => t.id === id && t.type === 'plan');
+            editingPlanId = id;
+            planningType = type;
+            document.getElementById('cash-plan-title').textContent =
+                (plan ? 'Edit ' : 'Plan ') + (type === 'income' ? 'collection' : 'expense');
+            document.getElementById('cash-plan-description').value = plan?.description ?? '';
+            document.getElementById('cash-plan-amount').value = plan?.amount ?? '';
+            document.getElementById('cash-plan-date').value = plan?.dueDate ?? '';
+            document.getElementById('cash-plan-error').textContent = '';
+            document.getElementById('cash-plan-dialog').showModal();
+        }
+
+        function savePlan(event) {
+            event.preventDefault();
+            const description = document.getElementById('cash-plan-description').value.trim();
+            const amount = roundMoney(Number(document.getElementById('cash-plan-amount').value));
+            const dueDate = document.getElementById('cash-plan-date').value;
+            const error = document.getElementById('cash-plan-error');
+            if (!description || !dueDate || !Number.isFinite(amount) || amount <= 0) {
+                error.textContent = 'Enter a description, positive amount and expected date.';
+                return;
+            }
+            if (editingPlanId !== null && amount < settledAmount(editingPlanId)) {
+                error.textContent = 'The total must cover payments already recorded.';
+                return;
+            }
+            const plan = {id: editingPlanId ?? nextEntryId(), type: 'plan', direction: planningType, description, amount, dueDate};
+            if (!saveTransactions([plan, ...transactions.filter(t => t.id !== plan.id)])) return;
+            document.getElementById('cash-plan-dialog').close();
+            updateDisplays();
+        }
+
+        function recordPlanPayment(id) {
+            const plan = transactions.find(t => t.id === id && t.type === 'plan');
+            if (!plan) return;
+            const remaining = roundMoney(plan.amount - settledAmount(id));
+            if (remaining <= 0) return;
+            openAddForm(plan.direction);
+            activePlanId = id;
+            document.getElementById('type-toggle').style.display = 'none';
+            document.getElementById('modal-title').textContent = plan.direction === 'income' ? 'Record collection' : 'Record payment';
+            document.getElementById('description-input').value = plan.description;
+            if (balanceVisible) document.getElementById('amount-input').value = remaining;
+        }
+
+        function escapeCashText(value) {
+            const node = document.createElement('span');
+            node.textContent = value ?? '';
+            return node.innerHTML;
+        }
+
+        function planBalances(planned, currentCash, today) {
+            const balances = new Map();
+            const timeline = planned.filter(t => t.direction === 'expense' || t.dueDate >= today)
+                .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.direction.localeCompare(b.direction));
+            let cash = currentCash;
+            let cashAfterBillsToday = currentCash;
+            for (const item of timeline) {
+                cash = roundMoney(cash + (item.direction === 'income' ? item.remaining : -item.remaining));
+                balances.set(item.id, cash);
+                if (item.direction === 'expense' && item.dueDate <= today) cashAfterBillsToday = cash;
+            }
+            for (const item of planned.filter(t => t.direction === 'income' && t.dueDate < today)) {
+                balances.set(item.id, roundMoney(cashAfterBillsToday + item.remaining));
+            }
+            return balances;
+        }
+
+        function cashBalanceLine(label, amount) {
+            let status = '';
+            let alert = '';
+            if (balanceVisible) {
+                if (amount < 0) {
+                    status = ' cash-negative';
+                    alert = ' · Short by ' + formatCurrency(-amount);
+                } else if (amount > 0) {
+                    status = ' cash-positive';
+                } else {
+                    status = ' cash-zero';
+                    alert = ' · No cash left';
+                }
+            }
+            return '<p class="cash-note cash-balance' + status + '"><strong>' + label + ': ' +
+                formatCurrencyWithPrivacy(amount) + '</strong>' + alert + '</p>';
+        }
+
+        function updateCashOverview() {
+            const now = new Date();
+            const today = now.toLocaleDateString('sv-SE');
+            const days = Number(document.getElementById('cash-plan-period').value);
+            now.setDate(now.getDate() + days);
+            const cutoff = now.toLocaleDateString('sv-SE');
+            let hasOverdueItems = false;
+            const posted = postedTransactions();
+            const currentCash = posted.reduce(
+                (cash, t) => cash + (t.type === 'income' ? t.amount : -t.amount), openingBalance()
+            );
+            const plans = transactions.filter(t => t.type === 'plan' && t.dueDate <= cutoff)
+                .map(t => ({...t, remaining: roundMoney(t.amount - settledAmount(t.id))}))
+                .filter(t => t.remaining > 0)
+                .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id - b.id);
+            const balances = planBalances(plans, currentCash, today);
+            let projected = currentCash;
+            document.getElementById('cash-opening').textContent =
+                'Starting balance ' + formatCurrencyWithPrivacy(openingBalance());
+            for (const direction of ['income', 'expense']) {
+                const actual = posted.filter(t => t.type === direction);
+                const planned = plans.filter(t => t.direction === direction);
+                const actualTotal = actual.reduce((sum, t) => sum + t.amount, 0);
+                const plannedTotal = planned.reduce((sum, t) => sum + t.remaining, 0);
+                projected += (direction === 'income' ? 1 : -1) * plannedTotal;
+                document.getElementById('cash-' + direction + '-total').textContent = formatCurrencyWithPrivacy(roundMoney(actualTotal));
+                document.getElementById('cash-plan-' + direction + '-total').textContent = formatCurrencyWithPrivacy(roundMoney(plannedTotal));
+                document.getElementById('cash-' + direction).innerHTML = actual.map(t =>
+                    '<div class="cash-row"><div class="cash-line"><span>' + escapeCashText(t.description) +
+                    '</span><strong>' + formatCurrencyWithPrivacy(t.amount) + '</strong></div>' +
+                    '<p class="cash-note">' + escapeCashText(t.date) + '</p></div>'
+                ).join('') || '<p class="cash-note">No entries yet.</p>';
+                const renderPlan = t => {
+                    const labels = {income: 'Cash after collection', expense: 'Cash after payment'};
+                    const label = direction === 'income' && t.dueDate < today
+                        ? 'Cash if collected today'
+                        : labels[direction];
+                    const balanceLine = cashBalanceLine(label, balances.get(t.id));
+                    return '<div class="cash-row"><div class="cash-line"><span>' + escapeCashText(t.description) +
+                    '</span><strong>' + formatCurrencyWithPrivacy(t.remaining) + '</strong></div>' +
+                    '<p class="cash-note ' + (t.dueDate < today ? 'cash-overdue' : '') + '">' +
+                    (t.dueDate < today ? 'Overdue · ' : 'Due · ') + escapeCashText(t.dueDate) + '</p>' + balanceLine +
+                    '<button class="card-action" onclick="recordPlanPayment(' + t.id + ')">' +
+                    (direction === 'income' ? 'Record collection' : 'Record payment') + '</button>' +
+                    '<button class="card-action" onclick="openPlanForm(\'' + direction + '\', ' + t.id + ')">Edit</button>' +
+                    '<button class="card-action" onclick="deleteTransaction(' + t.id + ')">Remove plan</button></div>';
+                };
+                const overdue = planned.filter(t => t.dueDate < today);
+                const upcoming = planned.filter(t => t.dueDate >= today);
+                hasOverdueItems ||= overdue.length > 0;
+                const overdueTitle = direction === 'income' ? 'Collections overdue' : 'Bills overdue';
+                document.getElementById('cash-overdue-' + direction).innerHTML = overdue.length
+                    ? '<h5>' + overdueTitle + '</h5>' + overdue.map(renderPlan).join('')
+                    : '';
+                document.getElementById('cash-plan-' + direction).innerHTML = upcoming.map(renderPlan).join('')
+                    || '<p class="cash-note">No upcoming items in this period.</p>';
+            }
+            document.getElementById('cash-overdue-section').hidden = !hasOverdueItems;
+            document.getElementById('cash-projected').textContent = formatCurrencyWithPrivacy(roundMoney(projected));
+        }
+
         function updateDisplays() {
             updateBalanceCard();
+            updateCashOverview();
             updateRecentTransactions();
             updateAllTransactions();
             updateAnalytics();
@@ -2347,7 +2704,7 @@
         function updateBalanceCard() {
             const income = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
             const expenses = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
-            const balance = income - expenses;
+            const balance = roundMoney(openingBalance() + income - expenses);
 
             document.getElementById('balance-display').textContent = formatCurrencyWithPrivacy(balance);
             document.getElementById('income-display').textContent = formatCurrencyWithPrivacy(income);
@@ -2398,6 +2755,7 @@
         }
 
         function updateRecentTransactions() {
+            const transactions = postedTransactions();
             const container = document.getElementById('recent-transactions');
             const recent = transactions.slice(0, 5);
 
@@ -2433,14 +2791,14 @@
                                 </svg>
                             </div>
                             <div class="transaction-details">
-                                <p class="transaction-title">${transaction.description}</p>
-                                <p class="transaction-meta">${transaction.category} • ${transaction.payment}</p>
+                                <p class="transaction-title">${escapeCashText(transaction.description)}</p>
+                                <p class="transaction-meta">${escapeCashText(transaction.category)} • ${escapeCashText(transaction.payment)}</p>
                             </div>
                             <div class="transaction-amount">
                                 <p class="amount-value ${transaction.type} ${!balanceVisible ? 'hidden-amount' : ''}">
                                     ${amountDisplay}
                                 </p>
-                                <p class="amount-time">${transaction.time}</p>
+                                <p class="amount-time">${escapeCashText(transaction.time)}</p>
                             </div>
                             <div class="transaction-actions">
                                 <button class="action-btn edit" onclick="openEditForm(${transaction.id})" title="Edit">
@@ -2465,6 +2823,7 @@
         }
 
         function updateAllTransactions() {
+            const transactions = postedTransactions();
             const container = document.getElementById('all-transactions');
             const countElement = document.getElementById('transaction-count');
             
@@ -2504,8 +2863,8 @@
                                 </svg>
                             </div>
                             <div class="transaction-details">
-                                <p class="transaction-title">${transaction.description}</p>
-                                <p class="transaction-meta">${transaction.category} • ${transaction.payment} • ${transaction.date}${transaction.lastModified ? ` • Modified ${transaction.lastModified}` : ''}${transaction.isPayment ? ' • Payment' : ''}</p>
+                                <p class="transaction-title">${escapeCashText(transaction.description)}</p>
+                                <p class="transaction-meta">${escapeCashText(transaction.category)} • ${escapeCashText(transaction.payment)} • ${escapeCashText(transaction.date)}${transaction.lastModified ? ` • Modified ${escapeCashText(transaction.lastModified)}` : ''}${transaction.isPayment ? ' • Payment' : ''}</p>
                             </div>
                             <div class="transaction-amount">
                                 <p class="amount-value ${transaction.type} ${!balanceVisible ? 'hidden-amount' : ''}">
@@ -2594,7 +2953,7 @@
         }
 
         function updateCategoryAnalytics() {
-            const categories = {};
+            const categories = Object.create(null);
             const totalExpenses = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
             
             transactions.filter(t => t.type === 'expense').forEach(t => {
@@ -2618,7 +2977,7 @@
                     return `
                         <div style="margin-bottom: 16px;">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                <span style="font-size: 14px; font-weight: 600; color: #1f2937;">${category}</span>
+                                <span style="font-size: 14px; font-weight: 600; color: #1f2937;">${escapeCashText(category)}</span>
                                 <span style="font-size: 14px; color: ${colors[index]}; font-weight: 600;">${displayAmount}</span>
                             </div>
                             <div class="progress-bar">
@@ -2717,3 +3076,4 @@
     </script>
 </body>
 </html>
+
