@@ -1117,7 +1117,7 @@
         .cash-overview .cash-to-pay { --cash-tint: #fffbeb; --cash-accent: #92400e; }
         .cash-overview .cash-collected { --cash-tint: #ecfdf5; --cash-accent: #166534; }
         .cash-overview .cash-paid { --cash-tint: #f5f3ff; --cash-accent: #6d28d9; }
-        .cash-overview .cash-overdue-group { --cash-tint: #fef2f2; --cash-accent: #991b1b; }
+        .cash-overview .cash-overdue-group { --cash-tint: #f1f5f9; --cash-accent: #475569; }
         .cash-overview summary { cursor: pointer; font-weight: 600; }
         .cash-overview .cash-row { padding: 10px 0; overflow-wrap: anywhere; }
         .cash-overview .cash-row + .cash-row { border-top: 1px solid #e5e7eb; }
@@ -1163,7 +1163,26 @@
         }
         .transaction-actions .action-btn { width: auto; height: auto; }
         .transaction-actions .edit { background: #eff6ff; border-color: #1d4ed8; color: #1d4ed8; }
-        .cash-overview .cash-overdue { color: #b91c1c; }
+        .cash-overview .cash-row.cash-due-today,
+        .cash-overview .cash-row.cash-past-due {
+            margin-top: 8px;
+            padding: 10px;
+            border: 1px solid;
+            border-inline-start-width: 4px;
+            border-radius: 8px;
+        }
+        .cash-overview .cash-row.cash-due-today {
+            background: #fef3c7;
+            border-color: #b45309;
+            color: #713f12;
+        }
+        .cash-overview .cash-row.cash-past-due {
+            background: #e2e8f0;
+            border-color: #64748b;
+            color: #334155;
+        }
+        .cash-overview .cash-due-today .cash-due-label,
+        .cash-overview .cash-past-due .cash-due-label { color: inherit; font-weight: 700; }
         .cash-overview .cash-balance {
             border: 1px solid currentColor;
             border-radius: 8px;
@@ -2631,11 +2650,13 @@
                 const renderPlan = t => {
                     const labels = {income: 'Cash after collection', expense: 'Cash after payment'};
                     const label = labels[direction];
+                    const dateStatus = t.dueDate < today ? 'past-due' : t.dueDate === today ? 'due-today' : '';
+                    const rowClass = dateStatus ? ' cash-' + dateStatus : '';
+                    const dueLabel = dateStatus === 'past-due' ? 'Past due' : dateStatus === 'due-today' ? 'Due today' : 'Due';
                     const balanceLine = cashBalanceLine(label, balances.get(t.id));
-                    return '<div class="cash-row"><div class="cash-line"><span>' + escapeCashText(t.description) +
+                    return '<div class="cash-row' + rowClass + '"><div class="cash-line"><span>' + escapeCashText(t.description) +
                     '</span><strong>' + formatCurrencyWithPrivacy(t.remaining) + '</strong></div>' +
-                    '<p class="cash-note ' + (t.dueDate < today ? 'cash-overdue' : '') + '">' +
-                    (t.dueDate < today ? 'Overdue · ' : 'Due · ') + escapeCashText(t.dueDate) + '</p>' + balanceLine +
+                    '<p class="cash-note cash-due-label">' + dueLabel + ' · ' + escapeCashText(t.dueDate) + '</p>' + balanceLine +
                     '<div class="cash-row-actions"><button type="button" class="cash-button ' +
                     (direction === 'income' ? 'receive' : 'pay') + '" onclick="recordPlanPayment(' + t.id + ')">' +
                     (direction === 'income' ? 'Record collection' : 'Record payment') + '</button>' +
