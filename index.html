@@ -706,6 +706,16 @@
             transform: scale(1.05);
         }
 
+        .nav-tab.nav-plan {
+            background: #eff6ff;
+            color: #1e40af;
+        }
+
+        .nav-plan-plus {
+            font-size: 24px;
+            line-height: 24px;
+        }
+
         .nav-icon {
             width: 24px;
             height: 24px;
@@ -1427,6 +1437,11 @@
                     </div>
                 </div>
 
+                <div class="cash-controls" role="group" aria-label="Reports">
+                    <button type="button" class="cash-button" onclick="showTab('transactions')">History</button>
+                    <button type="button" class="cash-button" onclick="showTab('analytics')">Analytics</button>
+                </div>
+
                 <!-- Health Card -->
                 <div class="health-card">
                     <div class="health-header">
@@ -1546,6 +1561,10 @@
         <!-- Bottom Navigation -->
         <div class="bottom-nav">
             <div class="nav-tabs">
+                <button type="button" class="nav-tab nav-plan" onclick="openPlanForm('income')">
+                    <span class="nav-plan-plus" aria-hidden="true">+</span>
+                    <span>Plan Collection</span>
+                </button>
                 <button class="nav-tab active" onclick="showTab('home')" data-tab="home">
                     <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
@@ -1553,24 +1572,9 @@
                     </svg>
                     <span>Home</span>
                 </button>
-                <button class="nav-tab" onclick="showTab('transactions')" data-tab="transactions">
-                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="8" y1="6" x2="21" y2="6"/>
-                        <line x1="8" y1="12" x2="21" y2="12"/>
-                        <line x1="8" y1="18" x2="21" y2="18"/>
-                        <line x1="3" y1="6" x2="3.01" y2="6"/>
-                        <line x1="3" y1="12" x2="3.01" y2="12"/>
-                        <line x1="3" y1="18" x2="3.01" y2="18"/>
-                    </svg>
-                    <span>History</span>
-                </button>
-                <button class="nav-tab" onclick="showTab('analytics')" data-tab="analytics">
-                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="12" y1="20" x2="12" y2="10"/>
-                        <line x1="18" y1="20" x2="18" y2="4"/>
-                        <line x1="6" y1="20" x2="6" y2="16"/>
-                    </svg>
-                    <span>Analytics</span>
+                <button type="button" class="nav-tab nav-plan" onclick="openPlanForm('expense')">
+                    <span class="nav-plan-plus" aria-hidden="true">+</span>
+                    <span>Plan Expense</span>
                 </button>
             </div>
         </div>
@@ -2297,7 +2301,7 @@
             document.getElementById(tabName + '-tab').classList.remove('hidden');
             
             document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
-            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+            document.querySelector(`[data-tab="${tabName}"]`)?.classList.add('active');
             
             updateDisplays();
             document.querySelector('.main-content').scrollTop = 0;
