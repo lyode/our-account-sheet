@@ -706,8 +706,12 @@
             transform: scale(1.05);
         }
 
+        .bottom-nav .nav-tab {
+            min-width: 0;
+            min-height: 44px;
+        }
+
         .bottom-nav .summary-button {
-            width: 100%;
             min-height: 44px;
             background: #1d4ed8;
             color: white;
@@ -717,10 +721,9 @@
         .summary-day { margin: 18px 0 6px; }
         .summary-entry { border-top: 1px solid #e2e8f0; padding: 10px 0; overflow-wrap: anywhere; }
         .summary-entry p { margin: 4px 0; }
-        .summary-amount { font-weight: 700; }
         .summary-in { color: #166534; }
         .summary-out { color: #991b1b; }
-        .summary-balance { font-weight: 700; }
+        .summary-entry strong, #summary-entries strong { font-weight: 700; }
         .nav-icon {
             width: 24px;
             height: 24px;
@@ -1572,7 +1575,11 @@
         </div>
 
         <nav class="bottom-nav" aria-label="Summary navigation">
-            <button type="button" class="nav-tab summary-button" data-tab="summary" onclick="showTab('summary')">Summary</button>
+            <div class="nav-tabs">
+                <button type="button" class="nav-tab" onclick="openPlanForm('income')">+ Plan Collection</button>
+                <button type="button" class="nav-tab summary-button" data-tab="summary" onclick="showTab('summary')">Summary</button>
+                <button type="button" class="nav-tab" onclick="openPlanForm('expense')">+ Plan Expense</button>
+            </div>
         </nav>
 
         <!-- Settings Modal -->
@@ -2697,7 +2704,7 @@
         function updateSummary() {
             let running = openingBalance();
             let previousDay = '';
-            let output = '<p class="summary-balance">Starting balance ' + formatCurrencyWithPrivacy(running) + '</p>';
+            let output = '<p>Starting balance <strong>' + formatCurrencyWithPrivacy(running) + '</strong></p>';
             for (const entry of summaryEntries()) {
                 const incoming = entry.direction === 'income';
                 running = roundMoney(running + (incoming ? entry.value : -entry.value));
@@ -2707,10 +2714,10 @@
                 }
                 const direction = incoming ? 'In' : 'Out';
                 const kind = entry.planned ? (incoming ? 'Planned collection' : 'Planned expense') : (incoming ? 'Recorded income' : 'Recorded expense');
-                output += '<article class="summary-entry"><strong>' + escapeCashText(entry.description) +
-                    '</strong><p class="summary-amount ' + (incoming ? 'summary-in' : 'summary-out') + '">' +
-                    direction + ' ' + formatCurrencyWithPrivacy(entry.value) + ' · ' + kind +
-                    '</p><p class="summary-balance">Balance ' + formatCurrencyWithPrivacy(running) + '</p></article>';
+                output += '<article class="summary-entry"><p>' + escapeCashText(entry.description) +
+                    '</p><p>' + direction + ' <strong class="' + (incoming ? 'summary-in' : 'summary-out') + '">' +
+                    formatCurrencyWithPrivacy(entry.value) + '</strong> · ' + kind +
+                    '</p><p>Balance <strong>' + formatCurrencyWithPrivacy(running) + '</strong></p></article>';
             }
             if (!previousDay) output += '<p>No income or expenses to show yet.</p>';
             document.getElementById('summary-entries').innerHTML = output;
