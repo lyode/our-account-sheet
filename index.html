@@ -706,16 +706,21 @@
             transform: scale(1.05);
         }
 
-        .nav-tab.nav-plan {
-            background: #eff6ff;
-            color: #1e40af;
+        .bottom-nav .summary-button {
+            width: 100%;
+            min-height: 44px;
+            background: #1d4ed8;
+            color: white;
+            font-size: 16px;
         }
 
-        .nav-plan-plus {
-            font-size: 24px;
-            line-height: 24px;
-        }
-
+        .summary-day { margin: 18px 0 6px; }
+        .summary-entry { border-top: 1px solid #e2e8f0; padding: 10px 0; overflow-wrap: anywhere; }
+        .summary-entry p { margin: 4px 0; }
+        .summary-amount { font-weight: 700; }
+        .summary-in { color: #166534; }
+        .summary-out { color: #991b1b; }
+        .summary-balance { font-weight: 700; }
         .nav-icon {
             width: 24px;
             height: 24px;
@@ -1556,28 +1561,19 @@
                     <div id="category-list"></div>
                 </div>
             </div>
+            <section id="summary-tab" class="card hidden" aria-labelledby="summary-title">
+                <div class="card-header">
+                    <h3 class="card-title" id="summary-title">Daily Summary</h3>
+                    <button type="button" class="cash-button" onclick="showTab('home')">Back to Home</button>
+                </div>
+                <p class="cash-note">Recorded entries and outstanding plans, in date order. Planned amounts are marked on each row.</p>
+                <div id="summary-entries"></div>
+            </section>
         </div>
 
-        <!-- Bottom Navigation -->
-        <div class="bottom-nav">
-            <div class="nav-tabs">
-                <button type="button" class="nav-tab nav-plan" onclick="openPlanForm('income')">
-                    <span class="nav-plan-plus" aria-hidden="true">+</span>
-                    <span>Plan Collection</span>
-                </button>
-                <button class="nav-tab active" onclick="showTab('home')" data-tab="home">
-                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                        <polyline points="9,22 9,12 15,12 15,22"/>
-                    </svg>
-                    <span>Home</span>
-                </button>
-                <button type="button" class="nav-tab nav-plan" onclick="openPlanForm('expense')">
-                    <span class="nav-plan-plus" aria-hidden="true">+</span>
-                    <span>Plan Expense</span>
-                </button>
-            </div>
-        </div>
+        <nav class="bottom-nav" aria-label="Summary navigation">
+            <button type="button" class="nav-tab summary-button" data-tab="summary" onclick="showTab('summary')">Summary</button>
+        </nav>
 
         <!-- Settings Modal -->
         <div id="settings-modal" class="modal hidden">
@@ -2681,9 +2677,49 @@
             document.getElementById('cash-projected').textContent = formatCurrencyWithPrivacy(roundMoney(projected));
         }
 
+        function summaryEntries() {
+            const recorded = postedTransactions().map(t => ({
+                ...t,
+                day: new Date(t.id).toLocaleDateString('sv-SE'),
+                direction: t.type,
+                value: t.amount,
+                planned: false
+            }));
+            const planned = openPlans('9999-12-31').map(t => ({
+                ...t, day: t.dueDate, value: t.remaining, planned: true
+            }));
+            return [...recorded, ...planned].sort((a, b) =>
+                a.day.localeCompare(b.day) || Number(a.planned) - Number(b.planned) ||
+                (a.planned ? a.direction.localeCompare(b.direction) : 0) || a.id - b.id
+            );
+        }
+
+        function updateSummary() {
+            let running = openingBalance();
+            let previousDay = '';
+            let output = '<p class="summary-balance">Starting balance ' + formatCurrencyWithPrivacy(running) + '</p>';
+            for (const entry of summaryEntries()) {
+                const incoming = entry.direction === 'income';
+                running = roundMoney(running + (incoming ? entry.value : -entry.value));
+                if (entry.day !== previousDay) {
+                    output += '<h4 class="summary-day">' + escapeCashText(entry.day) + '</h4>';
+                    previousDay = entry.day;
+                }
+                const direction = incoming ? 'In' : 'Out';
+                const kind = entry.planned ? (incoming ? 'Planned collection' : 'Planned expense') : (incoming ? 'Recorded income' : 'Recorded expense');
+                output += '<article class="summary-entry"><strong>' + escapeCashText(entry.description) +
+                    '</strong><p class="summary-amount ' + (incoming ? 'summary-in' : 'summary-out') + '">' +
+                    direction + ' ' + formatCurrencyWithPrivacy(entry.value) + ' · ' + kind +
+                    '</p><p class="summary-balance">Balance ' + formatCurrencyWithPrivacy(running) + '</p></article>';
+            }
+            if (!previousDay) output += '<p>No income or expenses to show yet.</p>';
+            document.getElementById('summary-entries').innerHTML = output;
+        }
+
         function updateDisplays() {
             updateBalanceCard();
             updateCashOverview();
+            updateSummary();
             updateRecentTransactions();
             updateAllTransactions();
             updateAnalytics();
