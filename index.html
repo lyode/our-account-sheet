@@ -1383,7 +1383,7 @@
                     <details class="cash-group cash-to-pay" open>
                         <summary>Upcoming expenses <span id="cash-plan-expense-total"></span></summary>
                         <button type="button" class="cash-button plan" onclick="openPlanForm('expense')">+ Plan expense</button>
-                        <p class="cash-note">Bills count before collections due on the same day. Overdue collections show what you would have if that payment arrived today, after bills due through today.</p>
+                        <p class="cash-note">Bills count before collections due on the same day. Current Savings includes plans due through today. Edit the due date if a payment is delayed.</p>
                         <div id="cash-plan-expense"></div>
                     </details>
                     <details class="cash-group cash-collected">
@@ -2562,19 +2562,21 @@
             return node.innerHTML;
         }
 
-        function planBalances(planned, currentCash, today) {
+        function openPlans(cutoff) {
+            return transactions.filter(t => t.type === 'plan' && t.dueDate <= cutoff)
+                .map(t => ({...t, remaining: roundMoney(t.amount - settledAmount(t.id))}))
+                .filter(t => t.remaining > 0)
+                .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id - b.id);
+        }
+
+        function planBalances(planned, currentCash) {
             const balances = new Map();
-            const timeline = planned.filter(t => t.direction === 'expense' || t.dueDate >= today)
-                .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.direction.localeCompare(b.direction));
+            const timeline = [...planned].sort((a, b) =>
+                a.dueDate.localeCompare(b.dueDate) || a.direction.localeCompare(b.direction));
             let cash = currentCash;
-            let cashAfterBillsToday = currentCash;
             for (const item of timeline) {
                 cash = roundMoney(cash + (item.direction === 'income' ? item.remaining : -item.remaining));
                 balances.set(item.id, cash);
-                if (item.direction === 'expense' && item.dueDate <= today) cashAfterBillsToday = cash;
-            }
-            for (const item of planned.filter(t => t.direction === 'income' && t.dueDate < today)) {
-                balances.set(item.id, roundMoney(cashAfterBillsToday + item.remaining));
             }
             return balances;
         }
@@ -2608,11 +2610,8 @@
             const currentCash = posted.reduce(
                 (cash, t) => cash + (t.type === 'income' ? t.amount : -t.amount), openingBalance()
             );
-            const plans = transactions.filter(t => t.type === 'plan' && t.dueDate <= cutoff)
-                .map(t => ({...t, remaining: roundMoney(t.amount - settledAmount(t.id))}))
-                .filter(t => t.remaining > 0)
-                .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id - b.id);
-            const balances = planBalances(plans, currentCash, today);
+            const plans = openPlans(cutoff);
+            const balances = planBalances(plans, currentCash);
             let projected = currentCash;
             document.getElementById('cash-opening').textContent =
                 'Starting balance ' + formatCurrencyWithPrivacy(openingBalance());
@@ -2631,9 +2630,7 @@
                 ).join('') || '<p class="cash-note">No entries yet.</p>';
                 const renderPlan = t => {
                     const labels = {income: 'Cash after collection', expense: 'Cash after payment'};
-                    const label = direction === 'income' && t.dueDate < today
-                        ? 'Cash if collected today'
-                        : labels[direction];
+                    const label = labels[direction];
                     const balanceLine = cashBalanceLine(label, balances.get(t.id));
                     return '<div class="cash-row"><div class="cash-line"><span>' + escapeCashText(t.description) +
                     '</span><strong>' + formatCurrencyWithPrivacy(t.remaining) + '</strong></div>' +
@@ -2671,7 +2668,12 @@
         function updateBalanceCard() {
             const income = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
             const expenses = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
-            const balance = roundMoney(openingBalance() + income - expenses);
+            const today = new Date().toLocaleDateString('sv-SE');
+            const due = openPlans(today);
+            const balance = roundMoney(due.reduce(
+                (cash, t) => cash + (t.direction === 'income' ? t.remaining : -t.remaining),
+                openingBalance() + income - expenses
+            ));
 
             document.getElementById('balance-display').textContent = formatCurrencyWithPrivacy(balance);
             document.getElementById('income-display').textContent = formatCurrencyWithPrivacy(income);
@@ -2691,16 +2693,9 @@
                 expensesEl.classList.add('hidden-amount');
             }
 
-            let message;
-            if (transactions.length === 0) {
-                message = balanceVisible ? "Start tracking your finances!" : "Tap the eye to view your balance";
-            } else {
-                if (balanceVisible) {
-                    message = balance >= 0 ? "Great financial progress!" : "Review your spending";
-                } else {
-                    message = "Tap the eye to view your balance";
-                }
-            }
+            const message = due.length
+                ? 'Includes planned amounts due through today'
+                : balanceVisible ? 'Based on recorded transactions' : 'Tap the eye to view your balance';
             document.getElementById('balance-message').textContent = message;
         }
 
@@ -2976,8 +2971,19 @@
             }
         });
 
+        // Refresh due amounts when the date changes while the app is open.
+        let displayedDate = new Date().toLocaleDateString('sv-SE');
+        setInterval(() => {
+            const today = new Date().toLocaleDateString('sv-SE');
+            if (isLoggedIn && today !== displayedDate) {
+                displayedDate = today;
+                updateDisplays();
+            }
+        }, 10000);
+
         // Handle visibility change for privacy
         document.addEventListener('visibilitychange', function() {
+            if (!document.hidden && isLoggedIn) updateDisplays();
             if (document.hidden && balanceVisible) {
                 setTimeout(() => {
                     if (document.hidden && balanceVisible) {
